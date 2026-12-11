@@ -243,7 +243,7 @@ async function decide(id, action, askNote) {
   else if (!window.confirm('¿Aprobar?')) return;
   if (action === 'ban' && !window.confirm('¿Seguro que quieres BANEAR esta cuenta?')) return;
   busy = true;
-  try { await call('decide', { kind: tab, id, action, note: note || 'panel móvil' }); toast('Hecho'); closeDetail(); loadAll(); }
+  try { await call('decide', { kind: tab, id, act: action, note: note || 'panel móvil' }); toast('Hecho'); closeDetail(); loadAll(); }
   catch (e) { toast(e.message, true); } finally { busy = false; }
 }
 
@@ -252,7 +252,7 @@ async function reportDecide(r, action) {
   const note = window.prompt(action === 'ban' ? 'Motivo del baneo:' : 'Nota (opcional):', ''); if (note === null) return;
   if (action === 'ban' && !window.confirm('¿Seguro que quieres BANEAR a esta persona?')) return;
   busy = true;
-  try { await call('report_decide', { id: r.id, reported: r.reported, action, note: note || 'panel móvil' }); toast('Hecho'); closeDetail(); loadAll(); }
+  try { await call('report_decide', { id: r.id, reported: r.reported, act: action, note: note || 'panel móvil' }); toast('Hecho'); closeDetail(); loadAll(); }
   catch (e) { toast(e.message, true); } finally { busy = false; }
 }
 
