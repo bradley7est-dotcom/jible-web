@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0E0C16">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Moderación">
+<title>Jible moderación</title>
+<style>
+:root{--bg:#0E0C16;--card:#191625;--line:#2A2638;--ink:#F4F1EA;--mute:#9B96AD;--lime:#D4FF3A;--on:#141414;--red:#FF5C6C;--ok:#3DDC97}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+body{padding:env(safe-area-inset-top) 16px calc(24px + env(safe-area-inset-bottom))}
+.hidden{display:none!important}
+h1{font-size:20px;margin:18px 0 4px}
+p.sub{color:var(--mute);margin:0 0 16px;font-size:14px}
+label{display:block;font-size:13px;color:var(--mute);margin:12px 0 4px}
+input[type=text],input[type=password],input[type=url],textarea{width:100%;padding:13px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px}
+button{font:inherit;border:0;border-radius:999px;padding:13px 18px;font-weight:700;cursor:pointer;color:var(--ink);background:var(--card);border:1px solid var(--line)}
+button.main{background:var(--lime);color:var(--on);border-color:var(--lime)}
+button.bad{color:var(--red);border-color:var(--red);background:transparent}
+button:disabled{opacity:.5}
+.err{color:var(--red);min-height:20px;font-size:14px;margin-top:8px}
+.row{display:flex;gap:8px;align-items:center}
+.check{display:flex;gap:8px;align-items:center;margin:14px 0;color:var(--mute);font-size:14px}
+header{position:sticky;top:0;background:var(--bg);padding:12px 0 8px;z-index:5}
+.tabs{display:flex;gap:6px}
+.tab{flex:1;padding:10px 4px;font-size:14px;text-align:center}
+.tab.on{background:var(--lime);color:var(--on);border-color:var(--lime)}
+.badge{display:inline-block;min-width:20px;padding:0 6px;border-radius:99px;background:var(--red);color:#fff;font-size:12px;margin-left:4px}
+.item{display:flex;justify-content:space-between;gap:10px;padding:14px;background:var(--card);border:1px solid var(--line);border-radius:14px;margin:8px 0;cursor:pointer}
+.item small{color:var(--mute)}
+.urgent{border-color:var(--red)}
+.empty{color:var(--mute);text-align:center;padding:40px 0}
+.back{margin:8px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:10px 0}
+.card h2{margin:0 0 6px;font-size:18px}
+.meta{color:var(--mute);font-size:14px}
+.imgs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.imgs.one{grid-template-columns:1fr}
+.imgs img{width:100%;border-radius:12px;background:#000;aspect-ratio:3/4;object-fit:cover}
+.lbl{font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.05em;margin-top:12px}
+.actions{position:sticky;bottom:0;background:linear-gradient(transparent,var(--bg) 25%);padding:18px 0 4px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.actions .main{grid-column:1/-1}
+.flag{color:var(--red);font-weight:700}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));padding:12px 14px;border-radius:12px;background:var(--ok);color:var(--on);font-weight:700;text-align:center;z-index:20}
+#toast.badt{background:var(--red);color:#fff}
+#zoom{position:fixed;inset:0;background:#000e;display:flex;align-items:center;justify-content:center;z-index:30}
+#zoom img{max-width:100%;max-height:100%}
+</style>
+</head>
+<body>
+
+<section id="login">
+  <h1>Jible · Moderación</h1>
+  <p class="sub">Entra con tu clave de moderación.</p>
+  <form id="loginForm" autocomplete="off">
+    <label for="url">Dirección de la función</label>
+    <input id="url" type="url" inputmode="url" placeholder="https://xxxx.supabase.co/functions/v1/mod-api" autocapitalize="none" autocorrect="off" spellcheck="false">
+    <label for="key">Clave de moderación</label>
+    <input id="key" type="password" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="current-password">
+    <label class="check"><input id="remember" type="checkbox"> Recordar en este teléfono</label>
+    <button class="main" type="submit" style="width:100%">Entrar</button>
+    <div class="err" id="loginErr"></div>
+  </form>
+</section>
+
+<section id="app" class="hidden">
+  <header>
+    <div class="row" style="justify-content:space-between;margin-bottom:8px">
+      <strong>Moderación</strong>
+      <span class="row"><button id="refresh" style="padding:8px 12px">↻</button><button id="logout" style="padding:8px 12px">Salir</button></span>
+    </div>
+    <div class="tabs">
+      <button class="tab on" data-tab="selfie">Selfies<span class="badge hidden" id="b-selfie"></span></button>
+      <button class="tab" data-tab="id">Docs<span class="badge hidden" id="b-id"></span></button>
+      <button class="tab" data-tab="reports">Reportes<span class="badge hidden" id="b-reports"></span></button>
+    </div>
+  </header>
+  <div id="list"></div>
+  <div id="detail" class="hidden"></div>
+</section>
+
+<div id="toast" class="hidden"></div>
+<div id="zoom" class="hidden"><img alt=""></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const LS = { url: 'jm_url', key: 'jm_key' };
+let api = { url: '', key: '' };
+let tab = 'selfie';
+let current = null;
+let busy = false;
+
+function forget(k) { try { localStorage.removeItem(k); sessionStorage.removeItem(k); } catch (e) {} }
+
+async function call(action, body = {}) {
+  let r;
+  try {
+    r = await fetch(api.url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-mod-key': api.key }, body: JSON.stringify({ action, ...body }) });
+  } catch (e) { throw new Error('Sin conexión con la función. Revisa la dirección o tu internet.'); }
+  let j; try { j = await r.json(); } catch (e) { throw new Error('Respuesta inválida (' + r.status + ').'); }
+  if (!j.ok) throw new Error(j.error || 'Error');
+  return j.data;
+}
+
+function el(tag, props = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === 'class') n.className = v;
+    else if (k === 'text') n.textContent = v;
+    else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+    else n.setAttribute(k, v);
+  }
+  for (const c of kids) if (c != null && c !== false) n.append(c);
+  return n;
+}
+
+let tt;
+function toast(msg, bad) {
+  const t = $('toast'); t.textContent = msg; t.className = bad ? 'badt' : '';
+  clearTimeout(tt); tt = setTimeout(() => t.classList.add('hidden'), 3500);
+}
+
+function show(v) { $('login').classList.toggle('hidden', v !== 'login'); $('app').classList.toggle('hidden', v !== 'app'); }
+function ago(iso) {
+  const m = Math.max(0, Math.round((Date.now() - new Date(iso)) / 60000));
+  if (m < 60) return m + ' min'; const h = Math.round(m / 60);
+  return h < 24 ? h + ' h' : Math.round(h / 24) + ' d';
+}
+const REASONS = { fake: 'Perfil falso', harassment: 'Acoso', inappropriate: 'Contenido inapropiado', underage: 'Posible menor de edad', spam: 'Spam', other: 'Otro' };
+
+$('loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault(); $('loginErr').textContent = '';
+  const url = $('url').value.trim(), key = $('key').value.trim();
+  if (!/^https:\/\/[a-z0-9-]+\.supabase\.co\/functions\/v1\/mod-api\/?$/i.test(url)) { $('loginErr').textContent = 'La dirección debe ser https://…supabase.co/functions/v1/mod-api'; return; }
+  if (!key) { $('loginErr').textContent = 'Escribe la clave.'; return; }
+  api = { url, key };
+  try { await call('ping'); } catch (err) { $('loginErr').textContent = err.message; return; }
+  const rem = $('remember').checked;
+  forget(LS.url); forget(LS.key);
+  (rem ? localStorage : sessionStorage).setItem(LS.url, url);
+  (rem ? localStorage : sessionStorage).setItem(LS.key, key);
+  $('key').value = '';
+  show('app'); loadAll();
+});
+
+$('logout').addEventListener('click', () => { forget(LS.key); api.key = ''; $('key').value = ''; show('login'); });
+$('refresh').addEventListener('click', () => loadAll());
+document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => { tab = b.dataset.tab; closeDetail(); loadAll(); }));
+$('zoom').addEventListener('click', () => $('zoom').classList.add('hidden'));
+function zoom(src) { $('zoom').querySelector('img').src = src; $('zoom').classList.remove('hidden'); }
+
+async function loadAll() {
+  document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
+  const list = $('list'); list.replaceChildren(el('p', { class: 'empty', text: 'Cargando…' }));
+  try {
+    const c = await call('counts');
+    for (const k of ['selfie', 'id', 'reports']) { const b = $('b-' + k); b.textContent = c[k]; b.classList.toggle('hidden', !c[k]); }
+    if (tab === 'reports') return renderReports(await call('reports'));
+    renderQueue(await call('queue', { kind: tab }));
+  } catch (e) {
+    list.replaceChildren(el('p', { class: 'empty', text: e.message }));
+    if (/incorrecta|Demasiados/i.test(e.message)) { forget(LS.key); show('login'); $('loginErr').textContent = e.message; }
+  }
+}
+
+function renderQueue(rows) {
+  const list = $('list');
+  if (!rows.length) return list.replaceChildren(el('p', { class: 'empty', text: 'Nada pendiente 🎉' }));
+  list.replaceChildren(...rows.map((r) => el('div', { class: 'item', onclick: () => openDetail(r.id) },
+    el('div', {}, el('strong', { text: `${r.name}, ${r.age}` }), el('br'), el('small', { text: 'hace ' + ago(r.created_at) })),
+    el('span', { text: '›' }))));
+}
+
+function renderReports(rows) {
+  const list = $('list');
+  if (!rows.length) return list.replaceChildren(el('p', { class: 'empty', text: 'Sin reportes abiertos 🎉' }));
+  list.replaceChildren(...rows.map((r) => el('div', { class: 'item' + (r.reason === 'underage' ? ' urgent' : ''), onclick: () => openReport(r) },
+    el('div', {}, el('strong', { text: REASONS[r.reason] || r.reason }), el('br'),
+      el('small', { text: `${r.name}${r.is_banned ? ' · suspendido' : ''} · hace ${ago(r.created_at)}` })),
+    el('span', { text: '›' }))));
+}
+
+function photoBlock(title, urls) {
+  const ok = urls.filter(Boolean);
+  if (!ok.length) return null;
+  const box = el('div', { class: 'imgs' + (ok.length === 1 ? ' one' : '') });
+  ok.forEach((u) => box.append(el('img', { src: u, alt: '', onclick: () => zoom(u) })));
+  return el('div', {}, el('div', { class: 'lbl', text: title }), box);
+}
+
+function closeDetail() { current = null; $('detail').classList.add('hidden'); $('list').classList.remove('hidden'); }
+
+async function openDetail(id) {
+  $('list').classList.add('hidden'); const d = $('detail'); d.classList.remove('hidden');
+  d.replaceChildren(el('p', { class: 'empty', text: 'Cargando…' }));
+  try {
+    const p = await call('detail', { id, kind: tab });
+    current = p;
+    const isId = tab === 'id';
+    d.replaceChildren(
+      el('button', { class: 'back', text: '← Volver', onclick: closeDetail }),
+      el('div', { class: 'card' },
+        el('h2', { text: `${p.name}, ${p.age}` }),
+        el('div', { class: 'meta', text: [p.gender, p.city, p.email].filter(Boolean).join(' · ') }),
+        p.is_banned ? el('div', { class: 'flag', text: 'Cuenta suspendida' }) : null,
+        p.bio ? el('p', { text: p.bio }) : null,
+        photoBlock('Selfie', [p.selfie]),
+        isId ? photoBlock('Documento (frente / reverso)', [p.idFront, p.idBack]) : null,
+        photoBlock('Fotos de perfil', p.photos)),
+      el('div', { class: 'actions' },
+        el('button', { class: 'main', text: 'Aprobar', onclick: () => decide(p.id, 'approve') }),
+        el('button', { text: 'Rechazar', onclick: () => decide(p.id, 'reject', true) }),
+        el('button', { class: 'bad', text: 'Banear', onclick: () => decide(p.id, 'ban', true) })));
+  } catch (e) { d.replaceChildren(el('button', { class: 'back', text: '← Volver', onclick: closeDetail }), el('p', { class: 'empty', text: e.message })); }
+}
+
+function openReport(r) {
+  $('list').classList.add('hidden'); const d = $('detail'); d.classList.remove('hidden');
+  d.replaceChildren(
+    el('button', { class: 'back', text: '← Volver', onclick: closeDetail }),
+    el('div', { class: 'card' },
+      el('h2', { text: REASONS[r.reason] || r.reason }),
+      el('div', { class: 'meta', text: `Reportado: ${r.name} · hace ${ago(r.created_at)}` }),
+      r.is_banned ? el('div', { class: 'flag', text: 'Ya está suspendido' }) : null,
+      el('p', { text: r.details || '(sin detalles)' }),
+      el('button', { text: 'Ver su perfil y fotos', onclick: async () => {
+        try { const p = await call('detail', { id: r.reported, kind: 'selfie' });
+          const c = el('div', {}, photoBlock('Selfie', [p.selfie]), photoBlock('Fotos de perfil', p.photos), p.bio ? el('p', { text: p.bio }) : null);
+          d.querySelector('.card').append(c); } catch (e) { toast(e.message, true); } } })),
+    el('div', { class: 'actions' },
+      el('button', { class: 'main', text: 'Descartar (sin falta)', onclick: () => reportDecide(r, 'dismiss') }),
+      el('button', { class: 'bad', text: 'Banear a la persona', onclick: () => reportDecide(r, 'ban') })));
+}
+
+async function decide(id, action, askNote) {
+  if (busy) return;
+  let note = '';
+  if (askNote) { note = window.prompt(action === 'ban' ? 'Motivo del baneo:' : 'Motivo del rechazo (ej. borrosa):', ''); if (note === null) return; }
+  else if (!window.confirm('¿Aprobar?')) return;
+  if (action === 'ban' && !window.confirm('¿Seguro que quieres BANEAR esta cuenta?')) return;
+  busy = true;
+  try { await call('decide', { kind: tab, id, action, note: note || 'panel móvil' }); toast('Hecho'); closeDetail(); loadAll(); }
+  catch (e) { toast(e.message, true); } finally { busy = false; }
+}
+
+async function reportDecide(r, action) {
+  if (busy) return;
+  const note = window.prompt(action === 'ban' ? 'Motivo del baneo:' : 'Nota (opcional):', ''); if (note === null) return;
+  if (action === 'ban' && !window.confirm('¿Seguro que quieres BANEAR a esta persona?')) return;
+  busy = true;
+  try { await call('report_decide', { id: r.id, reported: r.reported, action, note: note || 'panel móvil' }); toast('Hecho'); closeDetail(); loadAll(); }
+  catch (e) { toast(e.message, true); } finally { busy = false; }
+}
+
+(function init() {
+  let u = null, k = null;
+  try { u = localStorage.getItem(LS.url) || sessionStorage.getItem(LS.url); k = localStorage.getItem(LS.key) || sessionStorage.getItem(LS.key); } catch (e) {}
+  if (u) $('url').value = u;
+  if (u && k) { api = { url: u, key: k }; show('app'); loadAll(); } else show('login');
+  setInterval(() => { if (!document.hidden && !$('app').classList.contains('hidden') && !current) loadAll(); }, 90000);
+})();
+</script>
+</body>
+</html>
